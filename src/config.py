@@ -1,20 +1,12 @@
-import os
+from pathlib import Path
 
-# Dosya Yolları (Project Root'tan çalıştırılacağı varsayılmıştır)
-MODEL_PATH = 'models/xgb_agriculture_model.json'
-COLUMNS_PATH = 'models/model_columns.pkl'
+# Resolve relative to the repository, regardless of the launch directory.
+MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "xgb_agriculture_model.json"
 
-# Arayüz ve Model için Sabit Listeler
 ITEMS = [
-    'Maize', 'Potatoes', 'Rice, paddy', 'Sorghum', 
-    'Soybeans', 'Wheat', 'Cassava', 'Sweet potatoes', 'Yams'
+    'Maize', 'Potatoes', 'Rice, paddy', 'Sorghum',
+    'Soybeans', 'Wheat', 'Cassava', 'Sweet potatoes', 'Yams', 'Plantains and others',
 ]
-
-CONTINENTS = [
-    'Africa', 'Asia', 'Europe', 
-    'North America', 'Oceania', 'South America'
-]
-
-# Sayfa Ayarları
+CONTINENTS = ['Africa', 'Asia', 'Europe', 'North America', 'Oceania', 'South America']
 PAGE_TITLE = "Akıllı Tarım: Mahsul Verim Tahminleyicisi"
 PAGE_ICON = "🚜"

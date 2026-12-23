@@ -1,107 +1,75 @@
-# 🚜 SmartFarm: End-to-End Crop Yield Prediction
+# 🚜 SmartFarm: Crop Yield Estimation
 
-![Python](https://img.shields.io/badge/Python-3.9%2B-blue)
-![Streamlit](https://img.shields.io/badge/Streamlit-App-ff4b4b)
-![XGBoost](https://img.shields.io/badge/Model-XGBoost-green)
-![Status](https://img.shields.io/badge/Status-Completed-success)
+SmartFarm is a Python machine learning prototype for estimating historical country-level crop yields using agricultural and climate features. It compares a Decision Tree baseline and XGBoost, and provides an interactive Streamlit demo.
 
-##  Proje Özeti
-**SmartFarm**, tarımsal verimliliği artırmak ve çiftçilerin karar alma süreçlerini desteklemek amacıyla geliştirilmiş bir Makine Öğrenmesi (ML) projesidir. FAO (Birleşmiş Milletler Gıda ve Tarım Örgütü) veri setlerini kullanarak; iklim koşulları, gübre kullanımı ve ekilen ürün türüne göre hektar başına düşen verimi (**hg/ha**) tahmin eder.
+## Data
 
-Proje; veri analizi, özellik mühendisliği, model optimizasyonu ve canlıya alma (deployment) adımlarını kapsayan uçtan uca bir pipeline sunar.
+The [Crop Yield Prediction dataset](https://www.kaggle.com/datasets/patelris/crop-yield-prediction-dataset) contains 28,242 rows from 101 countries and 10 crops (1990–2013). The original preprocessing removes 2,310 exact duplicate rows, leaving 25,932 rows.
 
-###  Canlı Demo
-Uygulamayı aşağıdaki linkten deneyebilirsiniz:
- **https://huggingface.co/spaces/sametkusdemir/SmartFarm-App**
+Features: crop, continent, annual rainfall, annual mean temperature, total annual country-level pesticide use, rainfall/temperature ratio and temperature category. The model does **not** use local soil, irrigation, fertilizer, or field-level management data. Its results are not field-specific forecasts or pesticide recommendations.
 
----
+## Model evaluation
 
-## Veri Seti ve Özellikler
-Bu projede kullanılan veri seti, gerçek dünya tarım verilerini içerir ve ~28.000 satırdan oluşur.
-* **Kaynak:** Kaggle - FAO Crop Yield Prediction
-* **Veri Hacmi:** 28,000+ Satır, 10+ Özellik (Feature Engineering sonrası).
+The original notebooks use an 80/20 random split. We also evaluated new models using the same inputs and XGBoost hyperparameters with two stricter holdouts.
 
-**Girdi Değişkenleri (Features):**
-* `Item`: Ekilen ürün (Mısır, Patates, Pirinç vb.)
-* `Continent`: Ülkenin bulunduğu kıta (Coğrafi konum etkisi için türetildi).
-* `average_rain_fall_mm_per_year`: Yıllık ortalama yağış miktarı.
-* `pesticide_tonnes`: Kullanılan pestisit miktarı.
-* `avg_temp`: Ortalama sıcaklık.
-* `Rain_Temp_Ratio`: Nemlilik ve kuraklık dengesini ölçen türetilmiş değişken.
+| Model | Split | MAE (kg/da) | R² |
+|---|---|---:|---:|
+| Decision Tree | Random | 72.06 | 0.9495 |
+| XGBoost (saved model, reproduced) | Random | 84.58 | 0.9586 |
+| Decision Tree | 1990–2008 train; 2009–2013 test | 148.82 | 0.8978 |
+| XGBoost (retrained) | 1990–2008 train; 2009–2013 test | 147.96 | 0.9096 |
+| Decision Tree | 80 training countries; 21 held-out countries | 382.57 | 0.5618 |
+| XGBoost (retrained) | 80 training countries; 21 held-out countries | 353.34 | 0.6541 |
 
----
+The random test includes 3,183 of 5,187 observations whose country–crop–year combination also appears in training. Its results therefore overstate generalization to new regions. Higher R² does not mean higher classification accuracy; lower MAE is better. XGBoost's random-split MAE was worse than the baseline. The stricter splits are informative diagnostics, not evidence of real-world prospective farm-level accuracy.
 
-##  Proje Mimarisi
+The included application still uses the original saved XGBoost model; the new experiments do not replace it.
 
-Proje şu adımlardan oluşmaktadır:
+## Run locally
 
-1.  **EDA (Keşifçi Veri Analizi):** Veri dağılımı, eksik değerler ve aykırı değer (outlier) analizi.
-2.  **Preprocessing:** Veri temizliği, One-Hot Encoding ve `StandardScaler`.
-3.  **Feature Engineering:** Coğrafi gruplandırma (`Continent`) ve iklimsel oranlar (`Rain_Temp_Ratio`) türetilmesi.
-4.  **Modelleme:**
-    * *Baseline:* Decision Tree Regressor
-    * *Final:* XGBoost Regressor (Hyperparameter Optimization)
-5.  **Deployment:** Streamlit arayüzü ile Hugging Face Spaces üzerinde yayınlama.
+Python 3.12 was used for the review and tests.
 
----
-
-##  Model Performansı
-
-Baseline model ile optimize edilmiş Final model arasındaki performans farkı aşağıdadır:
-
-| Model | MAE (Ortalama Hata) | R² Score (Doğruluk) | Açıklama |
-|-------|---------------------|---------------------|----------|
-| **Decision Tree (Baseline)** | ~7206 | **0.9495** | Temel model, hızlı kurulum. |
-| **XGBoost (Final)** | ~6500 | **0.9586** | Optimize edilmiş, daha kararlı. |
-
-> **Sonuç:** XGBoost modeli, karmaşık ve doğrusal olmayan ilişkileri daha iyi yakalayarak başarı oranını artırmıştır.
-
----
-
-## Proje Raporu (Bootcamp Gereksinimleri)
-1. Problem Tanımı: Tarımsal üretimde verim belirsizliği, kaynak israfına yol açmaktadır. Bu proje, iklim ve toprak verilerine dayanarak verim tahmini yapan bir regresyon problemidir.
-
-2. Validasyon Şeması: Veri seti yeterince büyük olduğu için (%80 Train - %20 Test) Hold-out Validation yöntemi kullanılmıştır. random_state=42 ile sonuçların tekrarlanabilirliği sağlanmıştır.
-
-3. Feature Engineering: Model başarısını artırmak için ülkeler kıtalara (Continent) indirgenmiş, sıcaklık ve yağış arasındaki ilişkiyi kuran Rain_Temp_Ratio özelliği türetilmiştir.
-
-4. Business İçgörüsü (Feature Importance): Model analizine göre, verimi en çok etkileyen faktörler Ürün Tipi (Item) ve Konum (Continent)'dur. Pestisit kullanımının etkisi, doğru ürün ve bölge seçiminden sonra gelmektedir.
-
-5. İzleme (Monitoring): Canlı ortamda modelin başarısı, "Data Drift" (Girdi verilerinin dağılımının değişmesi) metrikleri ile aylık periyotlarla izlenmelidir.
-
-## 💻 Kurulum (Local Installation)
-
-Bu projeyi kendi bilgisayarınızda çalıştırmak için aşağıdaki adımları izleyebilirsiniz:
-
-**Adım 1: Projeyi Kopyalayın (Clone)**
-Öncelikle terminalinizi açın ve proje dosyalarını bilgisayarınıza indirmek için şu komutu yazın:
 ```bash
-git clone [https://github.com/](https://github.com/)[KullaniciAdin]/SmartFarm_YieldPrediction.git
+git clone https://github.com/sametkusdemir/SmartFarm_YieldPrediction.git
 cd SmartFarm_YieldPrediction
-```
-Adım 2: Gerekli Kütüphaneleri Yükleyin Projenin çalışması için gereken Python kütüphanelerini (pandas, xgboost, streamlit vb.) yükleyin:
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-
-Adım 3: Uygulamayı Başlatın Kurulum tamamlandıktan sonra aşağıdaki komutla arayüzü başlatın:
 streamlit run src/app.py
+```
 
-## İletişim
-  Geliştirici: Samet Kuşdemir  
-  LinkedIn: linkedin.com/in/sametkusdemir
+Run tests:
 
-##  Repo Yapısı
+```bash
+python -m unittest discover -s tests -v
+```
 
-```text
-SmartFarm_YieldPrediction/
-├── data/                  # Ham ve işlenmiş veriler
-├── notebooks/             # Jupyter Notebook çalışmaları
-│   ├── 1_EDA.ipynb        # Veri analizi ve temizlik
-│   ├── 2_Baseline.ipynb   # Temel model eğitimi
-│   └── 3_Final_Model.ipynb# XGBoost ve Feature Importance
-├── src/                   # Kaynak kodlar
-│   ├── app.py             # Streamlit arayüz kodu
-│   ├── inference.py       # Tahminleme mantığı (Backend)
-│   └── config.py          # Proje ayarları
-├── models/                # Eğitilmiş model (.json) ve pickle dosyaları
-├── requirements.txt       # Kütüphane bağımlılıkları
-└── README.md              # Proje dokümantasyonu
+To reproduce the evaluation, download the original `yield_df.csv` from the dataset page and save it to `data/yield_df.csv`. Then run:
+
+```bash
+python scripts/review_validation.py data/yield_df.csv
+```
+
+## Project layout
+
+- `notebooks/`: exploratory analysis and original model experiments.
+- `models/`: trained XGBoost model and historical column metadata.
+- `src/`: Streamlit application, model inference, configuration.
+- `scripts/review_validation.py`: independent validation of the original approach.
+- `tests/`: training/inference feature consistency tests.
+
+Existing demo link: [Hugging Face Space](https://huggingface.co/spaces/sametkusdemir/SmartFarm-App). The hosted version has not been updated or verified as part of this local review.
+
+## Next steps
+
+- Compare against a simple historical crop/region baseline.
+- Validate a chosen model on unseen years and countries, then report errors by crop.
+- Add historical crop-specific yield reference ranges rather than a universal good/bad threshold.
+- Explore Türkiye-specific data before attempting local field-level predictions.
+
+Developer: Samet Kuşdemir · [LinkedIn](https://linkedin.com/in/sametkusdemir)
+
+## Experiment log
+
+The [Turkish experiment log](docs/deney-gunlugu.md) records the app fixes, the crop–continent median baseline, and the five-fold country evaluation, including why each step was taken and how to reproduce the results.
